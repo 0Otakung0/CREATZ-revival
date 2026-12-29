@@ -1,6 +1,9 @@
 name: Build Nightly APK
 
 on:
+  push:
+    branches:
+      - master
   schedule:
     # Runs at 02:17 America/Buenos_Aires.
     - cron: "17 5 * * *"
