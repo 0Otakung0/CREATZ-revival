@@ -87,6 +87,8 @@ class CreatzProjectsViewModel @Inject constructor(
         }
     }
 
+    fun project(projectId: Long) = dao.observeProject(projectId)
+
     fun tracks(projectId: Long) = dao.observeTracks(projectId)
 
     fun addDemo(trackId: Long, title: String, uri: String) {
@@ -172,7 +174,7 @@ fun CreatzProjectsScreen(
             project = project,
             viewModel = viewModel,
             onDismiss = { selectedProject = null },
-            onEdit = { editingProject = project; selectedProject = null },
+            onEdit = { latest -> editingProject = latest; selectedProject = null },
             onAddTrack = { showAddTrack = true },
             onDelete = { viewModel.deleteProject(project.id); selectedProject = null }
         )
@@ -228,27 +230,28 @@ private fun CreatzProjectDetailDialog(
     project: CreatzProjectEntity,
     viewModel: CreatzProjectsViewModel,
     onDismiss: () -> Unit,
-    onEdit: () -> Unit,
+    onEdit: (CreatzProjectEntity) -> Unit,
     onAddTrack: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val currentProject by viewModel.project(project.id).collectAsStateWithLifecycle(initialValue = project)
     val tracks by viewModel.tracks(project.id).collectAsStateWithLifecycle(initialValue = emptyList())
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(project.title) },
+        title = { Text(currentProject.title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(project.type, style = MaterialTheme.typography.bodyMedium)
+                    Text(currentProject.type, style = MaterialTheme.typography.bodyMedium)
                     StageCycleButton(
-                        current = project.stage,
-                        onNext = { viewModel.updateProjectStage(project, it) }
+                        current = currentProject.stage,
+                        onNext = { viewModel.updateProjectStage(currentProject, it) }
                     )
                 }
-                OutlinedButton(onClick = onEdit, modifier = Modifier.fillMaxWidth()) { Text("Edit release details") }
+                OutlinedButton(onClick = { onEdit(currentProject) }, modifier = Modifier.fillMaxWidth()) { Text("Edit release details") }
                 Text("Tracklist", style = MaterialTheme.typography.titleMedium)
                 if (tracks.isEmpty()) Text("No tracks added yet.")
                 tracks.forEachIndexed { index, track ->
