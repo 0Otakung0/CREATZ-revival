@@ -68,6 +68,14 @@ class CreatzProjectsViewModel @Inject constructor(
         viewModelScope.launch { dao.deleteProject(id) }
     }
 
+    fun updateProjectStage(project: CreatzProjectEntity, stage: String) {
+        viewModelScope.launch { dao.saveProject(project.copy(stage = stage, updatedAt = System.currentTimeMillis())) }
+    }
+
+    fun updateTrackStage(trackId: Long, stage: String) {
+        viewModelScope.launch { dao.updateTrackStage(trackId, stage) }
+    }
+
     fun addTrack(projectId: Long, title: String, currentCount: Int) {
         if (title.isBlank()) return
         viewModelScope.launch {
@@ -216,11 +224,29 @@ private fun CreatzProjectDetailDialog(
         title = { Text(project.title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("${project.type} · ${project.stage}")
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(project.type, style = MaterialTheme.typography.bodyMedium)
+                    StageCycleButton(
+                        current = project.stage,
+                        onNext = { viewModel.updateProjectStage(project, it) }
+                    )
+                }
                 Text("Tracklist", style = MaterialTheme.typography.titleMedium)
                 if (tracks.isEmpty()) Text("No tracks added yet.")
                 tracks.forEachIndexed { index, track ->
-                    Text("${index + 1}. ${track.title}  ·  ${track.stage}")
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text("${index + 1}. ${track.title}", modifier = Modifier.weight(1f))
+                        StageCycleButton(
+                            current = track.stage,
+                            onNext = { viewModel.updateTrackStage(track.id, it) }
+                        )
+                    }
                     val demos by viewModel.demos(track.id).collectAsStateWithLifecycle(initialValue = emptyList())
                     demos.forEach { Text("     Demo: ${it.title}", style = MaterialTheme.typography.bodySmall) }
                     AddDemoAction(track = track, viewModel = viewModel)
@@ -231,6 +257,16 @@ private fun CreatzProjectDetailDialog(
         confirmButton = { TextButton(onClick = onDismiss) { Text("Done") } },
         dismissButton = { TextButton(onClick = onDelete) { Text("Delete project") } }
     )
+}
+
+private val creatzStages = listOf("Idea", "Writing", "Recording", "Mixing", "Mastering", "Ready")
+
+@Composable
+private fun StageCycleButton(current: String, onNext: (String) -> Unit) {
+    val next = creatzStages[(creatzStages.indexOf(current).takeIf { it >= 0 } ?: 0).let { (it + 1) % creatzStages.size }]
+    OutlinedButton(onClick = { onNext(next) }) {
+        Text(current)
+    }
 }
 
 @Composable
