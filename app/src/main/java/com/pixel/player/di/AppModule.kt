@@ -19,6 +19,7 @@ import coil.memory.MemoryCache
 import com.pixel.player.BuildConfig
 import com.pixel.player.PixelPlayerApplication
 import com.pixel.player.data.database.AlbumArtThemeDao
+import com.pixel.player.data.database.CreatzProjectDao
 import com.pixel.player.data.database.EngagementDao
 import com.pixel.player.data.database.FavoritesDao
 import com.pixel.player.data.database.LyricsDao
@@ -139,7 +140,7 @@ object AppModule {
             PixelPlayerDatabase::class.java,
             "pixelplayer_database"
         )
-            .addCallback(PixelPlayerDatabase.createRuntimeArtifactsCallback())
+            .addMigrations(PixelPlayerDatabase.MIGRATION_1_2)\n            .addCallback(PixelPlayerDatabase.createRuntimeArtifactsCallback())
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
 
         if (BuildConfig.DEBUG) {
@@ -148,6 +149,11 @@ object AppModule {
 
         return builder.build()
     }
+
+    @Singleton
+    @Provides
+    fun provideCreatzProjectDao(database: PixelPlayerDatabase): CreatzProjectDao =
+        database.creatzProjectDao()
 
     @Singleton
     @Provides
