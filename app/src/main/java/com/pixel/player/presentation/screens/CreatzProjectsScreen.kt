@@ -68,8 +68,12 @@ class CreatzProjectsViewModel @Inject constructor(
         viewModelScope.launch { dao.deleteProject(id) }
     }
 
+    fun updateProject(project: CreatzProjectEntity) {
+        viewModelScope.launch { dao.saveProject(project.copy(updatedAt = System.currentTimeMillis())) }
+    }
+
     fun updateProjectStage(project: CreatzProjectEntity, stage: String) {
-        viewModelScope.launch { dao.saveProject(project.copy(stage = stage, updatedAt = System.currentTimeMillis())) }
+        updateProject(project.copy(stage = stage))
     }
 
     fun updateTrackStage(trackId: Long, stage: String) {
@@ -100,6 +104,7 @@ fun CreatzProjectsScreen(
     val projects by viewModel.projects.collectAsStateWithLifecycle()
     var showCreate by remember { mutableStateOf(false) }
     var selectedProject by remember { mutableStateOf<CreatzProjectEntity?>(null) }
+    var editingProject by remember { mutableStateOf<CreatzProjectEntity?>(null) }
     var showAddTrack by remember { mutableStateOf(false) }
 
     Scaffold { padding ->
@@ -167,8 +172,16 @@ fun CreatzProjectsScreen(
             project = project,
             viewModel = viewModel,
             onDismiss = { selectedProject = null },
+            onEdit = { editingProject = project; selectedProject = null },
             onAddTrack = { showAddTrack = true },
             onDelete = { viewModel.deleteProject(project.id); selectedProject = null }
+        )
+    }
+    editingProject?.let { project ->
+        EditCreatzProjectDialog(
+            project = project,
+            onDismiss = { editingProject = null },
+            onSave = { updated -> viewModel.updateProject(updated); editingProject = null }
         )
     }
     if (showAddTrack && selectedProject != null) {
@@ -215,6 +228,7 @@ private fun CreatzProjectDetailDialog(
     project: CreatzProjectEntity,
     viewModel: CreatzProjectsViewModel,
     onDismiss: () -> Unit,
+    onEdit: () -> Unit,
     onAddTrack: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -234,6 +248,7 @@ private fun CreatzProjectDetailDialog(
                         onNext = { viewModel.updateProjectStage(project, it) }
                     )
                 }
+                OutlinedButton(onClick = onEdit, modifier = Modifier.fillMaxWidth()) { Text("Edit release details") }
                 Text("Tracklist", style = MaterialTheme.typography.titleMedium)
                 if (tracks.isEmpty()) Text("No tracks added yet.")
                 tracks.forEachIndexed { index, track ->
@@ -267,6 +282,69 @@ private fun StageCycleButton(current: String, onNext: (String) -> Unit) {
     OutlinedButton(onClick = { onNext(next) }) {
         Text(current)
     }
+}
+
+@Composable
+private fun EditCreatzProjectDialog(
+    project: CreatzProjectEntity,
+    onDismiss: () -> Unit,
+    onSave: (CreatzProjectEntity) -> Unit
+) {
+    val context = LocalContext.current
+    var title by remember(project.id) { mutableStateOf(project.title) }
+    var type by remember(project.id) { mutableStateOf(project.type) }
+    var genre by remember(project.id) { mutableStateOf(project.genre) }
+    var mood by remember(project.id) { mutableStateOf(project.moodStory) }
+    var description by remember(project.id) { mutableStateOf(project.description) }
+    var artworkUri by remember(project.id) { mutableStateOf(project.artworkUri) }
+    val artworkPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            artworkUri = uri.toString()
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Edit release") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { type = "Album" }) { Text(if (type == "Album") "✓ Album" else "Album") }
+                    OutlinedButton(onClick = { type = "Single" }) { Text(if (type == "Single") "✓ Single" else "Single") }
+                }
+                OutlinedTextField(title, { title = it }, label = { Text("Release name") }, singleLine = true)
+                OutlinedTextField(genre, { genre = it }, label = { Text("Genre") }, singleLine = true)
+                OutlinedTextField(mood, { mood = it }, label = { Text("Mood / Story") }, singleLine = true)
+                OutlinedTextField(description, { description = it }, label = { Text("Creative direction") }, minLines = 2)
+                OutlinedButton(onClick = { artworkPicker.launch(arrayOf("image/*")) }) {
+                    Text(if (artworkUri == null) "Choose artwork" else "Change artwork")
+                }
+                if (artworkUri != null) {
+                    Text("Artwork selected", style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = { artworkUri = null }) { Text("Remove artwork") }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onSave(project.copy(
+                        title = title.trim(),
+                        type = type,
+                        genre = genre.trim(),
+                        moodStory = mood.trim(),
+                        description = description.trim(),
+                        artworkUri = artworkUri
+                    ))
+                },
+                enabled = title.isNotBlank()
+            ) { Text("Save changes") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
 }
 
 @Composable
