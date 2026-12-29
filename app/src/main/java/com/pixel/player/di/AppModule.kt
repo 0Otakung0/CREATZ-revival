@@ -140,7 +140,8 @@ object AppModule {
             PixelPlayerDatabase::class.java,
             "pixelplayer_database"
         )
-            .addMigrations(PixelPlayerDatabase.MIGRATION_1_2)\n            .addCallback(PixelPlayerDatabase.createRuntimeArtifactsCallback())
+            .addMigrations(PixelPlayerDatabase.MIGRATION_1_2)
+            .addCallback(PixelPlayerDatabase.createRuntimeArtifactsCallback())
             .setJournalMode(RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING)
 
         if (BuildConfig.DEBUG) {
