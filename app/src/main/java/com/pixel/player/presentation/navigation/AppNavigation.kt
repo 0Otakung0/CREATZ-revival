@@ -62,7 +62,7 @@ import com.pixel.player.presentation.screens.EasterEggScreen
 import com.pixel.player.presentation.screens.ExperimentalSettingsScreen
 import com.pixel.player.presentation.screens.LyricsSettingsScreen
 import com.pixel.player.presentation.screens.GenreDetailScreen
-import com.pixel.player.presentation.screens.HomeScreen
+import com.pixel.player.presentation.screens.CreatzProjectsScreen
 import com.pixel.player.presentation.screens.LibraryScreen
 import com.pixel.player.presentation.screens.MashupScreen
 import com.pixel.player.presentation.screens.BlurSettingsScreen
@@ -154,12 +154,7 @@ fun AppNavigation(
             composable(Screen.Home.route) {
                 ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this) {
                     Box(modifier = mainTabModifier) {
-                        HomeScreen(
-                            navController = navController,
-                            paddingValuesParent = paddingValues,
-                            playerViewModel = playerViewModel,
-                            onOpenSidebar = onOpenSidebar
-                        )
+                        CreatzProjectsScreen(demoLibraryOnly = false)
                     }
                 }
             }
@@ -179,7 +174,7 @@ fun AppNavigation(
                 ScreenWrapper(navController = navController, playerViewModel = playerViewModel, animatedVisibilityScope = this, contentMaxWidth = SongListMaxWidth) {
                     Box(modifier = mainTabModifier) {
                         ShimmerHost {
-                            LibraryScreen(navController = navController, playerViewModel = playerViewModel)
+                            CreatzProjectsScreen(demoLibraryOnly = true)
                         }
                     }
                 }

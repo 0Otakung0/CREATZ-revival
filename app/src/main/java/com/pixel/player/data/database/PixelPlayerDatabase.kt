@@ -32,12 +32,17 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         HiddenArtistEntity::class,
         SongIdMoveEntity::class,
         ExcludedFolderEntity::class,
-        LyricsLookupEntity::class
+        LyricsLookupEntity::class,
+        CreatzProjectEntity::class,
+        CreatzTrackEntity::class,
+        CreatzDemoEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = true
 )
 abstract class PixelPlayerDatabase : RoomDatabase() {
+    abstract fun creatzProjectDao(): CreatzProjectDao
+
     abstract fun albumArtThemeDao(): AlbumArtThemeDao
     abstract fun searchHistoryDao(): SearchHistoryDao
     abstract fun musicDao(): MusicDao
@@ -55,6 +60,38 @@ abstract class PixelPlayerDatabase : RoomDatabase() {
     abstract fun localSongDao(): LocalSongDao
 
     companion object {
+        val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS creatz_projects (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        title TEXT NOT NULL, type TEXT NOT NULL, genre TEXT NOT NULL,
+                        moodStory TEXT NOT NULL, description TEXT NOT NULL,
+                        artworkUri TEXT, stage TEXT NOT NULL,
+                        createdAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_creatz_projects_updatedAt ON creatz_projects(updatedAt)")
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS creatz_tracks (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        projectId INTEGER NOT NULL, title TEXT NOT NULL, stage TEXT NOT NULL,
+                        sortOrder INTEGER NOT NULL, `key` TEXT, bpm INTEGER, lyrics TEXT NOT NULL,
+                        FOREIGN KEY(projectId) REFERENCES creatz_projects(id) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_creatz_tracks_projectId ON creatz_tracks(projectId)")
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS creatz_demos (
+                        id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        trackId INTEGER NOT NULL, title TEXT NOT NULL, audioUri TEXT NOT NULL,
+                        createdAt INTEGER NOT NULL,
+                        FOREIGN KEY(trackId) REFERENCES creatz_tracks(id) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_creatz_demos_trackId ON creatz_demos(trackId)")
+            }
+        }
         fun installFavoriteSyncTriggers(db: SupportSQLiteDatabase) {
             db.execSQL("DROP TRIGGER IF EXISTS trg_favorites_insert_sync_song")
             db.execSQL("DROP TRIGGER IF EXISTS trg_favorites_update_sync_song")
