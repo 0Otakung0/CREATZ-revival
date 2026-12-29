@@ -234,7 +234,10 @@ private fun CreatzProjectDetailDialog(
     onAddTrack: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val currentProject by viewModel.project(project.id).collectAsStateWithLifecycle(initialValue = project)
+    val observedProject by viewModel.project(project.id).collectAsStateWithLifecycle(initialValue = project)
+    // A project can disappear while this dialog is open (for example, after deletion elsewhere).
+    // Keep the last valid snapshot as a safe fallback for the dialog's non-null UI contract.
+    val currentProject = observedProject ?: project
     val tracks by viewModel.tracks(project.id).collectAsStateWithLifecycle(initialValue = emptyList())
     AlertDialog(
         onDismissRequest = onDismiss,
